@@ -7,6 +7,7 @@ const VAT_RATES = [
 ];
 
 const items = document.querySelector("#items");
+const vatBreakdown = document.querySelector("#vat-breakdown");
 const currency = new Intl.NumberFormat("ru-RU", {
   style: "currency",
   currency: "RUB",
@@ -39,6 +40,7 @@ function createRow() {
 function updateTotals() {
   let grandTotal = 0;
   let grandVat = 0;
+  const vatByRate = new Map();
   const rows = [...items.rows];
 
   for (const row of rows) {
@@ -53,7 +55,28 @@ function updateTotals() {
     row.querySelector(".vat").textContent = currency.format(vat);
     grandTotal += total;
     grandVat += vat;
+    if (rate > 0) {
+      vatByRate.set(rate, (vatByRate.get(rate) || 0) + vat);
+    }
   }
+
+  vatBreakdown.replaceChildren();
+  vatBreakdown.hidden = vatByRate.size === 0;
+  [...vatByRate.entries()]
+    .sort(([rateA], [rateB]) => rateA - rateB)
+    .forEach(([rate, amount]) => {
+      const line = document.createElement("div");
+      line.className = "rate-summary";
+
+      const label = document.createElement("span");
+      label.textContent = `НДС ${numberFormat.format(rate)}%`;
+
+      const value = document.createElement("strong");
+      value.textContent = currency.format(amount);
+
+      line.append(label, value);
+      vatBreakdown.append(line);
+    });
 
   document.querySelector("#grand-total").textContent = currency.format(grandTotal);
   document.querySelector("#grand-vat").textContent = currency.format(grandVat);
